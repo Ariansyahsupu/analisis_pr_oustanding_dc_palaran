@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Verifikasi Outstanding PR</title>
+    
+    <!-- 1. Muat Font Inter & Plus Jakarta Sans (Lebih Modern) -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- 2. Muat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 3. Muat SheetJS (xlsx.js) untuk ekspor ke Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- Konfigurasi Tailwind untuk Warna Custom -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'], // Font lebih geometris & modern
+                        body: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Palette "Cosmic Night"
+                        space: {
+                            950: '#020617', // Base Background
+                            900: '#0f172a', // Secondary Background
+                            800: '#1e293b', // Card Background
+                            700: '#334155', // Border
+                        },
+                        // Palette "Nebula" (Violet - Fuchsia - Cyan)
+                        accent: {
+                            400: '#c084fc', // Violet Light
+                            500: '#a855f7', // Violet Main
+                            600: '#9333ea', // Violet Dark
+                        },
+                        secondary: {
+                            400: '#22d3ee', // Cyan Light
+                            500: '#06b6d4', // Cyan Main
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'bounce-short': 'bounce 1s infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Background Gradasi Utama: Deep Space */
+        body {
+            /* Kombinasi Indigo Gelap ke Hitam dengan 'Spotlight' di atas */
+            background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 40%, #020617 100%);
+            background-attachment: fixed;
+            background-size: cover;
+            color: #f8fafc;
+        }
+
+        /* Styling Scrollbar Modern */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+
+        /* Card Input Wrapper dengan Glassmorphism Premium */
+        .file-input-wrapper {
+            position: relative;
+            background: rgba(30, 41, 59, 0.4); /* Sangat transparan */
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+        
+        /* Efek Hover Glowing Border */
+        .file-input-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 1.25rem;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(34, 211, 238, 0.1));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+            opacity: 0.5;
+            transition: opacity 0.4s ease;
+        }
+
+        .file-input-wrapper:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -15px rgba(168, 85, 247, 0.2);
+            background: rgba(30, 41, 59, 0.6);
+        }
+        .file-input-wrapper:hover::before {
+            opacity: 1;
+        }
+
+        /* Custom File Label */
+        .custom-file-label {
+            transition: all 0.3s ease;
+        }
+        .custom-file-label:hover .icon-bg {
+            background: linear-gradient(135deg, #a855f7, #22d3ee);
+            transform: scale(1.1) rotate(5deg);
+        }
+        .custom-file-label:hover .icon-svg {
+            color: white;
+        }
+
+        /* Tombol Utama (Gradient Aesthetic) */
+        .btn-gradient-primary {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #d946ef 100%);
+            background-size: 200% 200%;
+            animation: gradientMove 3s ease infinite;
+            box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.4);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-gradient-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(168, 85, 247, 0.6);
+            filter: brightness(1.1);
+        }
+
+        /* Tombol Sekunder (Outline Aesthetic) */
+        .btn-outline-aesthetic {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #e2e8f0;
+            backdrop-filter: blur(4px);
+            transition: all 0.3s ease;
+        }
+        .btn-outline-aesthetic:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: rgba(168, 85, 247, 0.5);
+            color: white;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.2);
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .loader {
+            @apply w-6 h-6 border-2 border-space-700 border-t-accent-400 rounded-full animate-spin;
+        }
+        
+        /* Table Styles */
+        .table-row-hover:hover td {
+            background-color: rgba(168, 85, 247, 0.05);
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-10 antialiased selection:bg-accent-500 selection:text-white">
+
+    <!-- Container Utama -->
+    <div class="max-w-7xl mx-auto relative">
+        
+        <!-- Dekorasi Background (Glows) -->
+        <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+            <div class="absolute top-[-10%] left-[20%] w-96 h-96 bg-accent-600/20 rounded-full blur-[100px] animate-pulse-slow"></div>
+            <div class="absolute bottom-[-10%] right-[10%] w-[30rem] h-[30rem] bg-secondary-500/10 rounded-full blur-[120px]"></div>
+        </div>
+
+        <!-- Header Section -->
+        <div class="mb-16 text-center md:text-left relative z-10 animate-float">
+            
+            <h1 class="text-5xl md:text-6xl font-extrabold mb-4 tracking-tight leading-tight">
+                <span class="text-white drop-shadow-xl">Verifikasi</span> 
+                <!-- Gradient Text Modern: Violet -> Cyan -->
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-accent-400 via-fuchsia-400 to-secondary-400 drop-shadow-sm">Outstanding PR</span>
+            </h1>
+            
+            <p class="text-slate-400 text-lg font-light max-w-2xl leading-relaxed">
+                (Distribution Center Palaran)
+            </p>
+        </div>
+
+        <!-- Card Container Utama -->
+        <div class="bg-space-900/40 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/5 p-8 md:p-12 relative z-20">
+            
+            <!-- Input Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                
+                <!-- Input 1: File PR -->
+                <div class="file-input-wrapper group">
+                    <h3 class="flex items-center gap-2 mb-4 text-sm font-bold tracking-wide uppercase text-slate-300 group-hover:text-white transition-colors">
+                        <span class="w-2 h-2 rounded-full bg-accent-500"></span>
+                        1. File PR (.xlsx)
+                    </h3>
+                    
+                    <div class="relative">
+                        <input class="hidden" id="fileME5A" type="file" accept=".xlsx">
+                        <label for="fileME5A" class="custom-file-label w-full flex items-center justify-between p-5 border border-dashed border-slate-600 rounded-xl cursor-pointer bg-space-950/50 hover:border-accent-500/50 hover:bg-space-900 transition-all group">
+                            <div class="flex items-center gap-5 overflow-hidden">
+                                <div class="icon-bg p-3.5 rounded-xl bg-space-800 text-slate-400 transition-all duration-500">
+                                    <svg class="icon-svg w-6 h-6 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                </div>
+                                <div class="flex flex-col min-w-0">
+                                    <span id="labelME5A" class="text-sm font-semibold text-slate-200 truncate">Upload Master Material...</span>
+                                    <span class="text-xs text-slate-500 group-hover:text-accent-400 transition-colors">Format .xlsx only</span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Input 2: File Stok -->
+                <div class="file-input-wrapper group">
+                    <h3 class="flex items-center gap-2 mb-4 text-sm font-bold tracking-wide uppercase text-slate-300 group-hover:text-white transition-colors">
+                         <span class="w-2 h-2 rounded-full bg-secondary-500"></span>
+                        2. File Stok (.xlsx)
+                    </h3>
+                    
+                    <div class="relative">
+                        <input class="hidden" id="fileMB52" type="file" accept=".xlsx">
+                        <label for="fileMB52" class="custom-file-label w-full flex items-center justify-between p-5 border border-dashed border-slate-600 rounded-xl cursor-pointer bg-space-950/50 hover:border-secondary-500/50 hover:bg-space-900 transition-all group">
+                            <div class="flex items-center gap-5 overflow-hidden">
+                                <div class="icon-bg p-3.5 rounded-xl bg-space-800 text-slate-400 transition-all duration-500">
+                                    <svg class="icon-svg w-6 h-6 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                                </div>
+                                <div class="flex flex-col min-w-0">
+                                    <span id="labelMB52" class="text-sm font-semibold text-slate-200 truncate">Upload File MB52...</span>
+                                    <span class="text-xs text-slate-500 group-hover:text-secondary-400 transition-colors">Format .xlsx only</span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Action Bar -->
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 pt-8 border-t border-white/5">
+                <div class="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
+                    <!-- Tombol Analisis -->
+                    <button id="analyzeButton" class="btn-gradient-primary px-10 py-4 w-full sm:w-auto rounded-xl flex justify-center items-center gap-3 text-white font-bold tracking-wide shadow-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        <span>Jalankan Analisis</span>
+                    </button>
+                    
+                    <!-- Tombol Ekspor -->
+                    <button id="exportButton" class="btn-outline-aesthetic hidden px-8 py-4 w-full sm:w-auto rounded-xl font-semibold tracking-wide flex justify-center items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>Download Excel</span>
+                    </button>
+                </div>
+
+                <!-- Status Indicator -->
+                <div class="flex items-center gap-3 bg-space-950/30 px-5 py-2.5 rounded-full border border-white/5 backdrop-blur-md">
+                    <div id="loader" class="loader hidden"></div>
+                    <span id="statusText" class="text-sm text-slate-400 font-medium">Menunggu input data...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hasil Analisis -->
+        <div id="resultsContainer" class="hidden mt-16 opacity-0 translate-y-8 transition-all duration-700 ease-out z-20 relative">
+            <div class="flex items-center justify-between mb-8 px-2">
+                <h2 class="text-3xl font-bold text-white flex items-center gap-4">
+                    <span class="relative flex h-4 w-4">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-4 w-4 bg-accent-500 border border-white/50"></span>
+                    </span>
+                    Hasil Analisis
+                </h2>
+                <div class="text-xs text-accent-300 uppercase tracking-widest font-bold bg-accent-500/10 px-4 py-1.5 rounded-full border border-accent-500/20 shadow-[0_0_15px_rgba(168,85,247,0.2)]">Live Data View</div>
+            </div>
+            
+            <div class="rounded-2xl border border-white/10 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] overflow-hidden bg-space-900/60 backdrop-blur-xl">
+                <div class="overflow-x-auto">
+                    <table id="resultsTable" class="w-full text-left border-collapse">
+                        <thead class="bg-space-950 text-slate-400 uppercase text-xs font-bold tracking-wider">
+                            <!-- Header digenerate JS -->
+                        </thead>
+                        <tbody class="divide-y divide-space-800 text-sm text-slate-300">
+                            <!-- Body digenerate JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Global State
+            let exportData = [];
+            const analyzeButton = document.getElementById('analyzeButton');
+            const exportButton = document.getElementById('exportButton');
+            const loader = document.getElementById('loader');
+            const statusText = document.getElementById('statusText');
+            const resultsContainer = document.getElementById('resultsContainer');
+            const resultsTable = document.getElementById('resultsTable');
+
+            // --- INPUT FILE HANDLING (NEW) ---
+            const inputs = [
+                { inputId: 'fileME5A', labelId: 'labelME5A', defaultText: 'Upload Master Material...' },
+                { inputId: 'fileMB52', labelId: 'labelMB52', defaultText: 'Upload File MB52...' }
+            ];
+
+            inputs.forEach(item => {
+                const input = document.getElementById(item.inputId);
+                const label = document.getElementById(item.labelId);
+
+                input.addEventListener('change', (e) => {
+                    const fileName = e.target.files[0]?.name;
+                    if (fileName) {
+                        label.textContent = fileName;
+                        label.classList.add('text-accent-400');
+                        label.classList.remove('text-slate-200');
+                    } else {
+                        label.textContent = item.defaultText;
+                        label.classList.remove('text-accent-400');
+                        label.classList.add('text-slate-200');
+                    }
+                });
+            });
+
+
+            // Map Plant Code -> Name
+            const plantNameMap = {
+                'PL01': 'MSJ', 'PL02': 'TDM', 'PL03': 'SBB', 'PL07': 'CMSJ',
+                'PL08': 'CPLRN', 'PL10': 'BSSR', 'PL12': 'SMD', 'PL14': 'KUP',
+                'PL17': 'MBLM', 'PL24': 'BYN', 'PL25': 'CDI', 'PL26': 'MHU',
+                'PL27': 'MBLH', 'PL28': 'DC PLRN'
+            };
+
+            // --- Logic Parsing File ---
+            function parseFile(file) {
+                return new Promise((resolve, reject) => {
+                    if (!file) return reject(new Error("File tidak ditemukan."));
+
+                    if (file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || file.name.endsWith('.xlsx')) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            try {
+                                const data = e.target.result;
+                                const workbook = XLSX.read(data, { type: 'array', cellDates: true, dateNF: 'yyyy-mm-dd' });
+                                const firstSheetName = workbook.SheetNames[0];
+                                const worksheet = workbook.Sheets[firstSheetName];
+                                const json = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                                resolve(json);
+                            } catch (err) {
+                                reject(err);
+                            }
+                        };
+                        reader.onerror = (err) => reject(err);
+                        reader.readAsArrayBuffer(file);
+                    } else {
+                        reject(new Error("Format file harus .xlsx"));
+                    }
+                });
+            }
+
+            // --- Helper Tanggal ---
+            function excelSerialDateToJSDate(serial) {
+                if (!serial) return new Date(0);
+                if (typeof serial !== 'number') serial = parseFloat(serial);
+                if (isNaN(serial)) return new Date(0);
+
+                const utc_days = Math.floor(serial - 25569);
+                const utc_value = utc_days * 86400;
+                const date_info = new Date(utc_value * 1000);
+                const fractional_day = serial - Math.floor(serial) + 0.0000001;
+                let total_seconds = Math.floor(86400 * fractional_day);
+                let seconds = total_seconds % 60;
+                total_seconds -= seconds;
+                let hours = Math.floor(total_seconds / (60 * 60));
+                let minutes = Math.floor(total_seconds / 60) % 60;
+                return new Date(date_info.getFullYear(), date_info.getMonth(), date_info.getDate(), hours, minutes, seconds);
+            }
+
+            function normalizeDate(value) {
+                if (value instanceof Date) return value;
+                if (typeof value === 'number') return excelSerialDateToJSDate(value);
+                if (typeof value === 'string') {
+                    const serial = parseFloat(value);
+                    if (!isNaN(serial) && serial > 25569) return excelSerialDateToJSDate(serial);
+                    const date = new Date(value);
+                    if (!isNaN(date.getTime())) return date;
+                }
+                return new Date(0);
+            }
+
+            // --- Helper Format Angka ---
+            function formatNumber(value) {
+                if (value == null || isNaN(Number(value))) return '';
+                return new Intl.NumberFormat('id-ID', {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2
+                }).format(Number(value));
+            }
+
+            // --- Tampilkan Hasil ---
+            function displayResults(data) {
+                const headers = [
+                    { key: 'Purchase Requisition', title: 'PR' },
+                    { key: 'Material', title: 'Material' },
+                    { key: 'Short Text', title: 'Deskripsi' },
+                    { key: 'Quantity requested', title: 'Qty Req' },
+                    { key: 'Purchase order', title: 'PO' },
+                    { key: 'Rekomendasi', title: 'Rekomendasi' },
+                    { key: 'Qty_STO', title: 'Qty STO' },
+                    { key: 'Unit_Value', title: 'Unit Value' },
+                    { key: 'Catatan_Analisis', title: 'Catatan' },
+                    { key: 'Plant', title: 'Plant' }
+                ];
+
+                resultsTable.innerHTML = '';
+                
+                // Header
+                const thead = resultsTable.createTHead();
+                const headerRow = thead.insertRow();
+                headers.forEach(header => {
+                    const th = document.createElement('th');
+                    // Header dengan gradasi teks
+                    th.className = "px-6 py-5 bg-space-950 sticky top-0 border-b border-space-800 text-transparent bg-clip-text bg-gradient-to-r from-slate-200 to-slate-400";
+                    th.textContent = header.title;
+                    headerRow.appendChild(th);
+                });
+
+                // Body
+                const tbody = resultsTable.createTBody();
+                data.forEach((item, index) => {
+                    const row = tbody.insertRow();
+                    // Class untuk efek hover yang halus
+                    row.className = "table-row-hover transition-colors duration-200 border-b border-space-800/50 last:border-0";
+                    if (index % 2 !== 0) row.classList.add('bg-space-900/20');
+
+                    headers.forEach(header => {
+                        const cell = row.insertCell();
+                        cell.className = "px-6 py-4 whitespace-nowrap";
+                        let value = item[header.key] || '';
+
+                        // Styling Spesifik Kolom
+                        if (header.key === 'Catatan_Analisis') {
+                            cell.style.whiteSpace = 'normal';
+                            cell.style.minWidth = '250px';
+                            cell.className += " text-slate-500 text-xs font-light";
+                        }
+                        
+                        // Styling Rekomendasi (Badge Modern)
+                        if (header.key === 'Rekomendasi') {
+                            cell.className += " font-medium";
+                            if (value === 'Create STO') {
+                                cell.innerHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-[0_0_12px_rgba(52,211,153,0.15)] tracking-wider uppercase">Create STO</span>`;
+                            } else if (value === 'Create STO (Partial)') {
+                                cell.innerHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 tracking-wider uppercase">Partial STO</span>`;
+                            } else if (value === 'Proceed with PO') {
+                                cell.innerHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20 tracking-wider uppercase">Proceed PO</span>`;
+                            } else {
+                                cell.textContent = value;
+                            }
+                        } 
+                        // Styling Angka
+                        else if (['Quantity requested', 'Qty_STO', 'Unit_Value'].includes(header.key)) {
+                            cell.textContent = formatNumber(value);
+                            cell.className += ' text-right font-mono text-slate-300 tabular-nums';
+                        } else if (header.key !== 'Rekomendasi') {
+                            cell.textContent = value;
+                        }
+                    });
+                });
+
+                resultsContainer.classList.remove('hidden');
+                // Animasi masuk
+                setTimeout(() => {
+                    resultsContainer.classList.remove('opacity-0', 'translate-y-8');
+                }, 100);
+                
+                resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            // --- Event Listener Tombol ---
+            analyzeButton.addEventListener('click', async () => {
+                const fileME5A = document.getElementById('fileME5A').files[0];
+                const fileMB52 = document.getElementById('fileMB52').files[0];
+
+                if (!fileME5A || !fileMB52) {
+                    alert("Mohon unggah kedua file yang diperlukan.");
+                    return;
+                }
+
+                loader.classList.remove('hidden');
+                statusText.textContent = "AI sedang menganalisis data...";
+                statusText.className = "text-sm text-accent-400 animate-pulse font-medium";
+                analyzeButton.disabled = true;
+                analyzeButton.classList.add('opacity-75', 'cursor-not-allowed');
+                exportButton.classList.add('hidden');
+                resultsContainer.classList.add('hidden', 'opacity-0', 'translate-y-8');
+
+                try {
+                    const me5a_data = await parseFile(fileME5A);
+                    const mb52_data = await parseFile(fileMB52);
+
+                    // Logic Utama
+                    const stockMap = new Map();
+                    const valueMap = new Map();
+
+                    mb52_data.forEach(row => {
+                        const material = row.Material;
+                        const soh = parseInt(row.Unrestricted) || 0;
+                        const valUnrestricted = parseFloat(row['Value Unrestricted']) || 0;
+
+                        if (material && soh > 0) {
+                            stockMap.set(material, (stockMap.get(material) || 0) + soh);
+                        }
+                        if (material && soh > 0 && valUnrestricted > 0 && !valueMap.has(material)) {
+                            valueMap.set(material, valUnrestricted / soh);
+                        }
+                    });
+
+                    const sortedPRs = me5a_data.sort((a, b) => 
+                        normalizeDate(a['Requisition date']) - normalizeDate(b['Requisition date'])
+                    );
+
+                    const results = [];
+                    const processedStock = new Map(stockMap);
+
+                    for (const pr of sortedPRs) {
+                        const po = pr['Purchase order'];
+                        const material = pr.Material;
+                        const qtyRequested = parseInt(pr['Quantity requested']) || 0;
+                        let recommendation = "", stoQty = 0, remarks = "", totalValueSTO = 0;
+                        const unitValue = valueMap.get(material) || 0;
+
+                        if (po && po.trim() !== "") {
+                            recommendation = "PO Already Exists";
+                            remarks = `PO ${po} ditemukan.`;
+                        } else if (!material) {
+                            recommendation = "Proceed with PO";
+                            remarks = "Material tidak valid.";
+                        } else {
+                            let availableSOH = processedStock.get(material) || 0;
+                            if (availableSOH > 0) {
+                                if (availableSOH >= qtyRequested) {
+                                    stoQty = qtyRequested;
+                                    recommendation = "Create STO";
+                                    remarks = `Stok cukup (SOH: ${availableSOH}).`;
+                                    processedStock.set(material, availableSOH - qtyRequested);
+                                } else {
+                                    stoQty = availableSOH;
+                                    recommendation = "Create STO (Partial)";
+                                    remarks = `Stok parsial (SOH: ${availableSOH}).`;
+                                    processedStock.set(material, 0);
+                                }
+                            } else {
+                                recommendation = "Proceed with PO";
+                                remarks = "Tidak ada stok.";
+                            }
+                        }
+
+                        if (stoQty > 0) totalValueSTO = unitValue * stoQty;
+
+                        const plantCode = pr.Plant || '';
+                        const plantName = plantNameMap[plantCode] || plantCode;
+
+                        results.push({
+                            ...pr,
+                            Plant: plantName,
+                            Rekomendasi: recommendation,
+                            Qty_STO: stoQty,
+                            Unit_Value: unitValue,
+                            Total_Value_STO: totalValueSTO,
+                            Catatan_Analisis: remarks
+                        });
+                    }
+
+                    exportData = results;
+                    displayResults(results);
+
+                    statusText.innerHTML = "Selesai ✨";
+                    statusText.className = "text-sm text-emerald-400 font-bold";
+                    exportButton.classList.remove('hidden');
+                    exportButton.classList.add('animate-bounce-short');
+
+                } catch (error) {
+                    console.error(error);
+                    alert(`Error: ${error.message}`);
+                    statusText.textContent = "Terjadi kesalahan.";
+                    statusText.className = "text-sm text-rose-500";
+                } finally {
+                    loader.classList.add('hidden');
+                    analyzeButton.disabled = false;
+                    analyzeButton.classList.remove('opacity-75', 'cursor-not-allowed');
+                }
+            });
+
+            // --- Event Listener Ekspor ---
+            exportButton.addEventListener('click', () => {
+                if (exportData.length === 0) return alert("Tidak ada data.");
+
+                try {
+                    const wb = XLSX.utils.book_new();
+
+                    // 1. Pivot Sheet
+                    const pivotMap = new Map();
+                    exportData.forEach(row => {
+                        const plant = row.Plant || 'Other';
+                        const current = pivotMap.get(plant) || { totalVal: 0, countSTO: 0, countPartial: 0 };
+                        
+                        if (row.Rekomendasi.includes('STO')) current.totalVal += (row.Total_Value_STO || 0);
+                        if (row.Rekomendasi === 'Create STO') current.countSTO++;
+                        if (row.Rekomendasi === 'Create STO (Partial)') current.countPartial++;
+                        
+                        pivotMap.set(plant, current);
+                    });
+
+                    const pivotArr = Array.from(pivotMap.entries())
+                        .map(([plant, data]) => ({
+                            Plant: plant,
+                            'Total Value STO': data.totalVal,
+                            'Jml Full STO': data.countSTO,
+                            'Jml Partial STO': data.countPartial
+                        }))
+                        .sort((a,b) => b['Total Value STO'] - a['Total Value STO']);
+
+                    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(pivotArr), 'Summary Pivot');
+
+                    // 2. All Data Sheet
+                    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportData), 'Semua Data');
+
+                    // 3. Plant Sheets
+                    const grouped = exportData.reduce((acc, row) => {
+                        const p = row.Plant || 'Other';
+                        if(!acc[p]) acc[p] = [];
+                        acc[p].push(row);
+                        return acc;
+                    }, {});
+
+                    for(const p in grouped) {
+                        const safeName = p.substring(0,30).replace(/[:\/?*\[\]]/g, '');
+                        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(grouped[p]), safeName);
+                    }
+
+                    XLSX.writeFile(wb, 'Hasil_Analisis_PR.xlsx');
+
+                } catch (e) {
+                    alert("Gagal ekspor: " + e.message);
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
